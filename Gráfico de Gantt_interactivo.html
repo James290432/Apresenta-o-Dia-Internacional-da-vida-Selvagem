@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Combate Tráfico Digital — Gantt</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=JetBrains+Mono:wght@400;700&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #0A0A0F;
+    font-family: 'Playfair Display', Georgia, serif;
+    min-height: 100vh;
+    padding: 40px 40px;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse at 15% 15%, rgba(200,240,160,0.05) 0%, transparent 55%),
+      radial-gradient(ellipse at 85% 85%, rgba(220,60,60,0.04) 0%, transparent 55%);
+    pointer-events: none;
+  }
+
+  .wrapper { max-width: 980px; margin: 0 auto; }
+
+  /* ── CAMPAIGN BADGE ── */
+  .campaign-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(200,240,160,0.06);
+    border: 1px solid rgba(200,240,160,0.14);
+    border-radius: 100px;
+    padding: 7px 16px 7px 10px;
+    margin-bottom: 26px;
+    opacity: 0;
+    animation: fadeIn 0.7s ease 0.1s forwards;
+  }
+  .campaign-badge .paw { font-size: 15px; line-height: 1; flex-shrink: 0; }
+  .campaign-badge .badge-inner {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .campaign-badge .badge-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 8px;
+    letter-spacing: 0.22em;
+    color: #4A604A;
+    text-transform: uppercase;
+  }
+  .campaign-badge .badge-text {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9.5px;
+    letter-spacing: 0.1em;
+    color: #C8F0A0;
+    text-transform: uppercase;
+  }
+  .campaign-badge .sep { color: #2A3A2A; }
+  .campaign-badge .badge-date {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: #4A604A;
+    letter-spacing: 0.1em;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    margin-bottom: 44px;
+    opacity: 0;
+    transform: translateY(-14px);
+    animation: fadeDown 0.8s cubic-bezier(.4,0,.2,1) 0.2s forwards;
+  }
+  .header .eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.22em;
+    color: #3A3A48;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .header h1 {
+    font-size: clamp(26px, 4.2vw, 44px);
+    font-weight: 400;
+    color: #F5F0E8;
+    line-height: 1.12;
+    letter-spacing: -0.02em;
+  }
+  .header h1 em { color: #C8F0A0; font-style: italic; }
+  .header .line {
+    margin-top: 18px;
+    width: 56px; height: 1.5px;
+    background: linear-gradient(90deg, #C8F0A0, transparent);
+  }
+
+  /* ── LAYOUT ── */
+  .chart-layout {
+    display: grid;
+    grid-template-columns: 1fr 210px;
+    gap: 0;
+    align-items: start;
+  }
+
+  /* ── CHART ── */
+  .chart { width: 100%; }
+
+  .month-header {
+    display: grid;
+    grid-template-columns: 175px 1fr;
+    margin-bottom: 6px;
+    opacity: 0;
+    animation: fadeIn 0.6s ease 0.5s forwards;
+  }
+  .month-grid {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    border-bottom: 1px solid #1A1A24;
+  }
+  .month-label {
+    text-align: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 8px;
+    letter-spacing: 0.08em;
+    color: #333344;
+    text-transform: uppercase;
+    padding-bottom: 7px;
+  }
+
+  /* ── ROWS ── */
+  .row {
+    display: grid;
+    grid-template-columns: 175px 1fr;
+    align-items: center;
+    border-bottom: 1px solid #12121A;
+    cursor: default;
+    transition: background 0.2s;
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+  .row.active-row { background: rgba(255,255,255,0.022); }
+
+  .row-label { padding: 20px 14px 20px 0; }
+  .row-label .phase-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 8px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .row-label .phase-title {
+    font-size: 12px;
+    color: #BCBAB2;
+    line-height: 1.35;
+    font-weight: 400;
+  }
+
+  .bar-area { padding: 12px 0; }
+
+  .bar-track {
+    position: relative;
+    height: 32px;
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+  }
+  .bar-track .cell {
+    border-left: 1px solid #101018;
+    height: 100%;
+  }
+  .bar-track .cell:first-child { border-left: none; }
+
+  .bar {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    height: 24px;
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    padding-left: 9px;
+    overflow: hidden;
+    width: 0;
+    transition: width 1s cubic-bezier(.4,0,.2,1);
+  }
+  .bar::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgba(255,255,255,0.16) 0%, transparent 55%);
+    border-radius: 5px;
+  }
+  .bar span {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 8px;
+    font-weight: 700;
+    color: rgba(0,0,0,0.7);
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+    position: relative;
+    z-index: 1;
+    opacity: 0;
+    transition: opacity 0.3s 0.8s;
+  }
+  .bar.ready span { opacity: 1; }
+
+  /* ── SIDE PANEL ── */
+  .side-panel {
+    padding-left: 24px;
+    padding-top: 38px;
+    position: sticky;
+    top: 40px;
+  }
+
+  .side-card {
+    display: none;
+    background: #0D0D14;
+    border-radius: 10px;
+    padding: 16px 16px;
+    border-left: 2px solid #222;
+    animation: cardIn 0.18s ease forwards;
+  }
+  .side-card.visible { display: block; }
+
+  .side-card .card-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 7.5px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+  }
+  .side-card .card-title {
+    font-size: 13.5px;
+    color: #E8E4DC;
+    line-height: 1.28;
+    margin-bottom: 11px;
+    font-weight: 400;
+  }
+  .side-card .card-divider {
+    height: 1px;
+    background: #18181F;
+    margin-bottom: 11px;
+  }
+  .side-card .card-desc {
+    font-size: 11.5px;
+    color: #585868;
+    line-height: 1.7;
+    font-family: 'Playfair Display', serif;
+  }
+  .side-card .card-months {
+    margin-top: 13px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 8px;
+    color: #2A2A38;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .side-hint {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 8.5px;
+    color: #1E1E2A;
+    letter-spacing: 0.08em;
+    line-height: 1.7;
+    margin-top: 14px;
+  }
+
+  /* ── LEGEND ── */
+  .legend {
+    margin-top: 38px;
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+    opacity: 0;
+    animation: fadeIn 0.6s ease 1.4s forwards;
+  }
+  .legend-item { display: flex; align-items: center; gap: 7px; }
+  .legend-dot { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
+  .legend-item span {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: #333344;
+    letter-spacing: 0.03em;
+  }
+
+  @keyframes fadeDown { to { opacity: 1; transform: translateY(0); } }
+  @keyframes fadeIn   { to { opacity: 1; } }
+  @keyframes slideIn  { to { opacity: 1; transform: translateX(0); } }
+  @keyframes cardIn   { from { opacity:0; transform:translateX(6px); } to { opacity:1; transform:translateX(0); } }
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+  <!-- Campaign badge -->
+  <div class="campaign-badge">
+    <span class="paw">🐾</span>
+    <div class="badge-inner">
+      <span class="badge-label">Campanha</span>
+      <span class="badge-text">Combate Tráfico Digital de Animais Exóticos</span>
+    </div>
+    <span class="sep"> · </span>
+    <span class="badge-date">Dia Internacional da Vida Selvagem · 3 Mar</span>
+  </div>
+
+  <!-- Header -->
+  <div class="header">
+    <p class="eyebrow">Cronograma de Implementação · 12 Meses</p>
+    <h1>Roteiro de <em>Execução</em></h1>
+    <div class="line"></div>
+  </div>
+
+  <!-- Chart + Side Panel -->
+  <div class="chart-layout">
+    <div class="chart">
+
+      <!-- Month header -->
+      <div class="month-header">
+        <div></div>
+        <div class="month-grid">
+          <div class="month-label">Jan</div><div class="month-label">Fev</div>
+          <div class="month-label">Mar</div><div class="month-label">Abr</div>
+          <div class="month-label">Mai</div><div class="month-label">Jun</div>
+          <div class="month-label">Jul</div><div class="month-label">Ago</div>
+          <div class="month-label">Set</div><div class="month-label">Out</div>
+          <div class="month-label">Nov</div><div class="month-label">Dez</div>
+        </div>
+      </div>
+
+      <!-- Row 1 -->
+      <div class="row" data-index="0" style="animation: slideIn 0.6s cubic-bezier(.4,0,.2,1) 0.5s forwards;">
+        <div class="row-label">
+          <div class="phase-tag" style="color:#7ED957">Fases 1–2</div>
+          <div class="phase-title">Concepção &amp; Prototipagem</div>
+        </div>
+        <div class="bar-area">
+          <div class="bar-track">
+            <div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
+            <div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
+            <div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
+            <div class="bar" data-target="16.666%" style="left:0%;background:linear-gradient(90deg,#7ED957CC,#C8F0A099);box-shadow:0 0 12px #7ED95728;">
+              <span>Meses 1–2</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 2 -->
+      <div class="row" data-index="1" style="animation: slideIn 0.6s cubic-bezier(.4,0,.2,1) 0.65s forwards;">
+        <div class="row-label">
+          <div class="phase-tag" style="color:#3EB5F1">Fase 3</div>
+          <div class="phase-title">Piloto Geográfico</div>
+        </div>
+        <div class="bar-area">
+          <div class="bar-track">
+            <div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
+            <div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
+            <div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
+            <div class="bar" data-target="25%" style="left:16.666%;background:linear-gradient(90deg,#3EB5F1CC,#A0D4F099);box-shadow:0 0 12px #3EB5F128;">
+              <span>Meses 3–5</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 3 -->
+      <div class="row" data-index="2" style="animation: slideIn 0.6s cubic-bezier(.4,0,.2,1) 0.8s forwards;">
+        <div class="row-label">
+          <div class="phase-tag" style="color:#F0A830">Fase 4</div>
+          <div class="phase-title">Avaliação &amp; Optimização</div>
+        </div>
+        <div class="bar-area">
+          <div class="bar-track">
+            <div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
+            <div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
+            <div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
+            <div class="bar" data-target="8.333%" style="left:41.666%;background:linear-gradient(90deg,#F0A830CC,#F5D09099);box-shadow:0 0 12px #F0A83028;">
+              <span>Mês 6</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 4 -->
+      <div class="row" data-index="3" style="animation: slideIn 0.6s cubic-bezier(.4,0,.2,1) 0.95s forwards;">
+        <div class="row-label">
+          <div class="phase-tag" style="color:#E03535">Fase 5</div>
+          <div class="phase-title">Expansão Europeia</div>
+        </div>
+        <div class="bar-area">
+          <div class="bar-track">
+            <div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
+            <div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
+            <div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
+            <div class="bar" data-target="50%" style="left:50%;background:linear-gradient(90deg,#E03535CC,#FF797988);box-shadow:0 0 12px #E0353528;">
+              <span>Meses 7–12</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Legend -->
+      <div class="legend">
+        <div class="legend-item">
+          <div class="legend-dot" style="background:#7ED957;box-shadow:0 0 6px #7ED95750;"></div>
+          <span>Fases 1–2 — Concepção &amp; Prototipagem</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:#3EB5F1;box-shadow:0 0 6px #3EB5F150;"></div>
+          <span>Fase 3 — Piloto Geográfico</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:#F0A830;box-shadow:0 0 6px #F0A83050;"></div>
+          <span>Fase 4 — Avaliação &amp; Optimização</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:#E03535;box-shadow:0 0 6px #E0353550;"></div>
+          <span>Fase 5 — Expansão Europeia</span>
+        </div>
+      </div>
+
+    </div><!-- /chart -->
+
+    <!-- Side Panel -->
+    <div class="side-panel">
+
+      <div class="side-card" id="card-0" style="border-left-color:#7ED957;">
+        <div class="card-tag" style="color:#7ED957">Fases 1–2</div>
+        <div class="card-title">Concepção &amp; Prototipagem</div>
+        <div class="card-divider"></div>
+        <div class="card-desc">Concept design, prototipagem funcional e testes de usabilidade internos com equipas de validação.</div>
+        <div class="card-months">Meses 1 e 2</div>
+      </div>
+
+      <div class="side-card" id="card-1" style="border-left-color:#3EB5F1;">
+        <div class="card-tag" style="color:#3EB5F1">Fase 3</div>
+        <div class="card-title">Piloto Geográfico</div>
+        <div class="card-divider"></div>
+        <div class="card-desc">Adaptação linguística, validação cultural e activação controlada das peças da campanha no mercado piloto.</div>
+        <div class="card-months">Meses 3 a 5</div>
+      </div>
+
+      <div class="side-card" id="card-2" style="border-left-color:#F0A830;">
+        <div class="card-tag" style="color:#F0A830">Fase 4</div>
+        <div class="card-title">Avaliação &amp; Optimização</div>
+        <div class="card-divider"></div>
+        <div class="card-desc">Processamento de dados de interacção, métricas de desempenho e correcção iterativa de falhas na interface.</div>
+        <div class="card-months">Mês 6</div>
+      </div>
+
+      <div class="side-card" id="card-3" style="border-left-color:#E03535;">
+        <div class="card-tag" style="color:#E03535">Fase 5</div>
+        <div class="card-title">Expansão Europeia</div>
+        <div class="card-divider"></div>
+        <div class="card-desc">Transposição do modelo para novos mercados europeus e actualização contínua do catálogo de anúncios com escalabilidade.</div>
+        <div class="card-months">Meses 7 a 12</div>
+      </div>
+
+      <p class="side-hint">← Passe o cursor<br>sobre cada fase</p>
+
+    </div><!-- /side-panel -->
+
+  </div><!-- /chart-layout -->
+
+</div><!-- /wrapper -->
+
+<script>
+  const accents = ['#7ED957','#3EB5F1','#F0A830','#E03535'];
+
+  window.addEventListener('load', () => {
+    // Animate bars in sequence
+    const delays = [580, 760, 940, 1120];
+    document.querySelectorAll('.bar').forEach((bar, i) => {
+      setTimeout(() => {
+        bar.style.width = bar.dataset.target;
+        bar.classList.add('ready');
+      }, delays[i]);
+    });
+
+    // Row hover → show side card
+    document.querySelectorAll('.row').forEach((row) => {
+      const idx = parseInt(row.dataset.index);
+      const bar = row.querySelector('.bar');
+      const card = document.getElementById('card-' + idx);
+      const hint = document.querySelector('.side-hint');
+
+      row.addEventListener('mouseenter', () => {
+        document.querySelectorAll('.side-card').forEach(c => c.classList.remove('visible'));
+        hint.style.display = 'none';
+        card.classList.add('visible');
+        row.classList.add('active-row');
+        bar.style.boxShadow = `0 0 24px ${accents[idx]}60, 0 0 8px ${accents[idx]}40`;
+      });
+
+      row.addEventListener('mouseleave', () => {
+        card.classList.remove('visible');
+        hint.style.display = 'block';
+        row.classList.remove('active-row');
+        bar.style.boxShadow = `0 0 12px ${accents[idx]}28`;
+      });
+    });
+  });
+</script>
+</body>
+</html>

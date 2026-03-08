@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Jornada do Utilizador — Combate Tráfico Digital</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=JetBrains+Mono:wght@400;700&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #0A0A0F;
+    font-family: 'Playfair Display', Georgia, serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 52px 40px;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse at 10% 50%, rgba(200,240,160,0.04) 0%, transparent 50%),
+      radial-gradient(ellipse at 90% 50%, rgba(224,53,53,0.04) 0%, transparent 50%);
+    pointer-events: none;
+  }
+
+  .wrapper { max-width: 1100px; width: 100%; }
+
+  /* ── BADGE ── */
+  .campaign-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(200,240,160,0.06);
+    border: 1px solid rgba(200,240,160,0.13);
+    border-radius: 100px;
+    padding: 7px 16px 7px 10px;
+    margin-bottom: 28px;
+    opacity: 0;
+    animation: fadeIn 0.7s ease 0.1s forwards;
+  }
+  .campaign-badge .paw { font-size: 14px; }
+  .campaign-badge .badge-inner { display: flex; flex-direction: column; gap: 1px; }
+  .campaign-badge .badge-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 7.5px; letter-spacing: 0.22em; color: #4A604A; text-transform: uppercase;
+  }
+  .campaign-badge .badge-text {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px; letter-spacing: 0.1em; color: #C8F0A0; text-transform: uppercase;
+  }
+  .campaign-badge .sep { color: #252530; font-family: monospace; }
+  .campaign-badge .badge-date {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 8.5px; color: #404050; letter-spacing: 0.1em;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    margin-bottom: 52px;
+    opacity: 0; transform: translateY(-14px);
+    animation: fadeDown 0.8s cubic-bezier(.4,0,.2,1) 0.2s forwards;
+  }
+  .header .eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px; letter-spacing: 0.22em; color: #333344;
+    text-transform: uppercase; margin-bottom: 12px;
+  }
+  .header h1 {
+    font-size: clamp(26px, 4vw, 44px);
+    font-weight: 400; color: #F5F0E8;
+    line-height: 1.12; letter-spacing: -0.02em;
+  }
+  .header h1 em { color: #C8F0A0; font-style: italic; }
+  .header .line {
+    margin-top: 18px; width: 56px; height: 1.5px;
+    background: linear-gradient(90deg, #C8F0A0, transparent);
+  }
+
+  /* ── STEPS TRACK ── */
+  .steps-track {
+    display: flex;
+    align-items: flex-start;
+    gap: 0;
+    width: 100%;
+    margin-bottom: 48px;
+  }
+
+  .step-wrapper {
+    flex: 1;
+    display: flex;
+    align-items: flex-start;
+    opacity: 0;
+    transform: translateY(20px);
+  }
+
+  .step-wrapper.revealed {
+    animation: stepIn 0.5s cubic-bezier(.4,0,.2,1) forwards;
+  }
+
+  /* Arrow connector */
+  .arrow {
+    display: flex;
+    align-items: center;
+    padding-top: 36px;
+    flex-shrink: 0;
+    opacity: 0;
+  }
+  .arrow.revealed { animation: fadeIn 0.4s ease forwards; }
+  .arrow svg { width: 28px; height: 14px; }
+
+  /* ── CARD ── */
+  .card {
+    flex: 1;
+    border-radius: 8px;
+    padding: 22px 18px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: transform 0.25s cubic-bezier(.4,0,.2,1), box-shadow 0.25s;
+    position: relative;
+    overflow: hidden;
+  }
+  .card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(160deg, rgba(255,255,255,0.06) 0%, transparent 60%);
+    border-radius: 8px;
+    pointer-events: none;
+  }
+  .card:hover {
+    transform: translateY(-5px);
+  }
+
+  .card-number {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 8px; letter-spacing: 0.2em;
+    text-transform: uppercase;
+    opacity: 0.55;
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+  .card-icon {
+    font-size: 22px;
+    margin-bottom: 10px;
+    display: block;
+  }
+  .card-title {
+    font-size: 15px;
+    font-weight: 400;
+    line-height: 1.25;
+    margin-bottom: 10px;
+    letter-spacing: -0.01em;
+  }
+  .card-desc {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9.5px;
+    line-height: 1.7;
+    letter-spacing: 0.02em;
+    opacity: 0.6;
+  }
+
+  /* Card colour themes */
+  .card-1 {
+    background: #141420;
+    border-color: #2A2A3A;
+    color: #C8C4BC;
+  }
+  .card-1:hover { box-shadow: 0 12px 40px rgba(200,240,160,0.08); border-color: #7ED95740; }
+
+  .card-2 {
+    background: #141420;
+    border-color: #2A2A3A;
+    color: #C8C4BC;
+  }
+  .card-2:hover { box-shadow: 0 12px 40px rgba(200,240,160,0.08); border-color: #7ED95740; }
+
+  .card-3 {
+    background: #111116;
+    border-color: #C8F0A022;
+    color: #C8F0A0;
+  }
+  .card-3 .card-desc { color: #7A9070; opacity: 1; }
+  .card-3:hover { box-shadow: 0 12px 40px rgba(200,240,160,0.12); border-color: #C8F0A060; }
+
+  .card-4 {
+    background: #1A0D0D;
+    border-color: #E0353522;
+    color: #F5F0E8;
+  }
+  .card-4 .card-desc { color: #8A5555; opacity: 1; }
+  .card-4:hover { box-shadow: 0 12px 40px rgba(224,53,53,0.14); border-color: #E0353560; }
+
+  .card-5 {
+    background: #0A1525;
+    border-color: #3EB5F122;
+    color: #F5F0E8;
+  }
+  .card-5 .card-desc { color: #4A7A90; opacity: 1; }
+  .card-5:hover { box-shadow: 0 12px 40px rgba(62,181,241,0.14); border-color: #3EB5F160; }
+
+  /* ── EXPANDED PANEL ── */
+  .detail-panel {
+    width: 100%;
+    background: #0D0D14;
+    border-radius: 10px;
+    padding: 28px 32px;
+    border: 1px solid #1A1A26;
+    margin-bottom: 40px;
+    display: none;
+    animation: panelIn 0.25s cubic-bezier(.4,0,.2,1) forwards;
+  }
+  .detail-panel.visible { display: block; }
+
+  .detail-inner {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 28px;
+  }
+  .detail-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 8px; letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .detail-title {
+    font-size: 18px; font-weight: 400;
+    color: #F0EDE5; margin-bottom: 14px;
+    line-height: 1.2;
+  }
+  .detail-body {
+    font-size: 13px; color: #666678;
+    line-height: 1.75;
+    font-family: 'Playfair Display', serif;
+  }
+  .detail-col-title {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 8px; letter-spacing: 0.16em;
+    color: #333344; text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .detail-col-body {
+    font-size: 12px; color: #484858;
+    line-height: 1.7;
+    font-family: 'Playfair Display', serif;
+  }
+  .detail-divider {
+    width: 1px; background: #1A1A26;
+  }
+
+  /* ── FOOTER ── */
+  .footer-hint {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px; color: #1E1E2A;
+    letter-spacing: 0.1em; text-align: center;
+    opacity: 0;
+    animation: fadeIn 0.6s ease 1.6s forwards;
+  }
+
+  @keyframes fadeDown { to { opacity:1; transform:translateY(0); } }
+  @keyframes fadeIn   { to { opacity:1; } }
+  @keyframes stepIn   { to { opacity:1; transform:translateY(0); } }
+  @keyframes panelIn  { from { opacity:0; transform:translateY(-8px); } to { opacity:1; transform:translateY(0); } }
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+  <!-- Badge -->
+  <div class="campaign-badge">
+    <span class="paw">🐾</span>
+    <div class="badge-inner">
+      <span class="badge-label">Campanha</span>
+      <span class="badge-text">Combate Tráfico Digital de Animais Exóticos</span>
+    </div>
+    <span class="sep"> · </span>
+    <span class="badge-date">Dia Internacional da Vida Selvagem · 3 Mar</span>
+  </div>
+
+  <!-- Header -->
+  <div class="header">
+    <p class="eyebrow">Diagrama · Experiência do Utilizador</p>
+    <h1>Jornada do <em>Utilizador</em></h1>
+    <div class="line"></div>
+  </div>
+
+  <!-- Steps -->
+  <div class="steps-track" id="stepsTrack">
+
+    <div class="step-wrapper" data-step="0">
+      <div class="card card-1" data-step="0">
+        <div class="card-number">Etapa 01</div>
+        <span class="card-icon">👁</span>
+        <div class="card-title">Exposição</div>
+        <div class="card-desc">Feed, story, cartaz, outdoor ou vídeo. Leitura inicial como conteúdo comercial.</div>
+      </div>
+    </div>
+
+    <div class="arrow" data-arrow>
+      <svg viewBox="0 0 28 14" fill="none"><path d="M0 7h24M18 1l6 6-6 6" stroke="#2A2A3A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+
+    <div class="step-wrapper" data-step="1">
+      <div class="card card-2" data-step="1">
+        <div class="card-number">Etapa 02</div>
+        <span class="card-icon">🖱</span>
+        <div class="card-title">Curiosidade e clique</div>
+        <div class="card-desc">Gatilho de clique com encaminhamento para o website como continuidade da experiência.</div>
+      </div>
+    </div>
+
+    <div class="arrow" data-arrow>
+      <svg viewBox="0 0 28 14" fill="none"><path d="M0 7h24M18 1l6 6-6 6" stroke="#2A2A3A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+
+    <div class="step-wrapper" data-step="2">
+      <div class="card card-3" data-step="2">
+        <div class="card-number">Etapa 03</div>
+        <span class="card-icon">⚡</span>
+        <div class="card-title">Ruptura ética</div>
+        <div class="card-desc">Contacto com anúncio plausível. Transição para ruptura ética no website.</div>
+      </div>
+    </div>
+
+    <div class="arrow" data-arrow>
+      <svg viewBox="0 0 28 14" fill="none"><path d="M0 7h24M18 1l6 6-6 6" stroke="#E0353540" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+
+    <div class="step-wrapper" data-step="3">
+      <div class="card card-4" data-step="3">
+        <div class="card-number">Etapa 04</div>
+        <span class="card-icon">⚠️</span>
+        <div class="card-title">Informação</div>
+        <div class="card-desc">Dados verificáveis e sinais de alerta típicos de tráfico digital. Contexto e impacto.</div>
+      </div>
+    </div>
+
+    <div class="arrow" data-arrow>
+      <svg viewBox="0 0 28 14" fill="none"><path d="M0 7h24M18 1l6 6-6 6" stroke="#3EB5F140" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+
+    <div class="step-wrapper" data-step="4">
+      <div class="card card-5" data-step="4">
+        <div class="card-number">Etapa 05</div>
+        <span class="card-icon">📢</span>
+        <div class="card-title">Acção</div>
+        <div class="card-desc">Secção de denúncia. Partilha com parâmetros de campanha para amplificação.</div>
+      </div>
+    </div>
+
+  </div><!-- /steps-track -->
+
+  <!-- Detail panel (shown on card click) -->
+  <div class="detail-panel" id="detailPanel">
+    <div class="detail-inner" id="detailInner"></div>
+  </div>
+
+  <p class="footer-hint">↑ Clique em cada etapa para expandir os detalhes</p>
+
+</div>
+
+<script>
+const details = [
+  {
+    tag: "Etapa 01",
+    color: "#C8F0A0",
+    title: "Exposição",
+    body: "O utilizador encontra o conteúdo da campanha de forma orgânica ou paga nos seus canais habituais. O design imita os padrões visuais de um marketplace convencional.",
+    col1_title: "Canais de entrada",
+    col1_body: "Feed de redes sociais, stories, vídeo pré-roll, cartaz digital, outdoor, publicidade programática.",
+    col2_title: "Mecanismo psicológico",
+    col2_body: "O utilizador não reconhece imediatamente a intenção de campanha. A familiaridade visual cria abertura e reduz resistência inicial.",
+  },
+  {
+    tag: "Etapa 02",
+    color: "#C8F0A0",
+    title: "Curiosidade e clique",
+    body: "Um elemento de dissonância subtil — preço suspeito, espécie rara, promessa de entrega — activa a curiosidade e provoca o clique.",
+    col1_title: "Gatilhos de activação",
+    col1_body: "Preço anormalmente baixo, espécie protegida apresentada como disponível, linguagem de urgência ou exclusividade.",
+    col2_title: "Fluxo técnico",
+    col2_body: "Redirecionamento via UTM para o website da campanha. Rastreamento de origem para análise de performance por canal.",
+  },
+  {
+    tag: "Etapa 03",
+    color: "#C8F0A0",
+    title: "Ruptura ética",
+    body: "O utilizador interage com o anúncio plausível e experiencia a transição intencional: o que parecia uma compra revela-se uma denúncia.",
+    col1_title: "Mecânica de ruptura",
+    col1_body: "O clique no anúncio dentro do website desencadeia a transição visual e narrativa que revela a verdadeira natureza da campanha.",
+    col2_title: "Impacto esperado",
+    col2_body: "Choque controlado, acompanhado de contexto imediato. A surpresa potencia a retenção da mensagem e a predisposição para a acção.",
+  },
+  {
+    tag: "Etapa 04",
+    color: "#E03535",
+    title: "Informação",
+    body: "Apresentação de dados reais sobre o tráfico digital de animais exóticos — escala global, espécies em risco, penalizações legais.",
+    col1_title: "Tipos de conteúdo",
+    col1_body: "Estatísticas verificáveis, sinais de alerta de anúncios fraudulentos, enquadramento legal, casos documentados.",
+    col2_title: "Princípio editorial",
+    col2_body: "Informação densa mas acessível. Storytelling de dados com hierarquia visual clara para manter o utilizador em modo de leitura activa.",
+  },
+  {
+    tag: "Etapa 05",
+    color: "#3EB5F1",
+    title: "Acção",
+    body: "O utilizador é encaminhado para acção directa: denunciar, partilhar, ou aprofundar o tema através de recursos externos.",
+    col1_title: "Acções disponíveis",
+    col1_body: "Submissão de denúncia a autoridades competentes, partilha do website com parâmetros UTM, subscrição de actualizações.",
+    col2_title: "Amplificação",
+    col2_body: "Cada partilha reproduz o ciclo desde a Etapa 01. O utilizador torna-se vector de distribuição orgânica da campanha.",
+  },
+];
+
+const panel = document.getElementById('detailPanel');
+const inner = document.getElementById('detailInner');
+let activeStep = null;
+
+document.querySelectorAll('.card').forEach(card => {
+  card.addEventListener('click', () => {
+    const idx = parseInt(card.dataset.step);
+    if (activeStep === idx) {
+      panel.classList.remove('visible');
+      activeStep = null;
+      return;
+    }
+    activeStep = idx;
+    const d = details[idx];
+    inner.innerHTML = `
+      <div>
+        <div class="detail-tag" style="color:${d.color}">${d.tag}</div>
+        <div class="detail-title">${d.title}</div>
+        <div class="detail-body">${d.body}</div>
+      </div>
+      <div style="display:flex;gap:24px;">
+        <div style="width:1px;background:#1A1A26;flex-shrink:0;"></div>
+        <div>
+          <div class="detail-col-title">${d.col1_title}</div>
+          <div class="detail-col-body">${d.col1_body}</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:24px;">
+        <div style="width:1px;background:#1A1A26;flex-shrink:0;"></div>
+        <div>
+          <div class="detail-col-title">${d.col2_title}</div>
+          <div class="detail-col-body">${d.col2_body}</div>
+        </div>
+      </div>
+    `;
+    panel.style.borderColor = d.color + '22';
+    panel.classList.add('visible');
+    panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
+});
+
+// Staggered entrance
+window.addEventListener('load', () => {
+  document.querySelectorAll('.step-wrapper').forEach((el, i) => {
+    setTimeout(() => el.classList.add('revealed'), 400 + i * 130);
+  });
+  document.querySelectorAll('[data-arrow]').forEach((el, i) => {
+    setTimeout(() => {
+      el.style.opacity = 1;
+      el.style.transition = 'opacity 0.4s ease';
+    }, 550 + i * 130);
+  });
+});
+</script>
+</body>
+</html>

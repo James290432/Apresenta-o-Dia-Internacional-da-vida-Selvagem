@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Fluxograma — Website Interactivo</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=JetBrains+Mono:wght@400;600;700&display=swap');
+
+:root {
+  --bg: #0A0A0F;
+  --surface: #0E0E16;
+  --border: #1A1A26;
+  --green: #C8F0A0;
+  --green-dim: #7ED957;
+  --blue: #3EB5F1;
+  --amber: #F0A830;
+  --red: #E03535;
+  --text: #F5F0E8;
+  --text-dim: #666678;
+  --text-faint: #2A2A38;
+  --flow-a: #7ED957;
+  --flow-b: #E03535;
+  --flow-c: #F0A830;
+  --flow-d: #3EB5F1;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--text);
+  min-height: 100vh;
+  padding: 44px 36px 60px;
+  overflow-x: hidden;
+  position: relative;
+}
+
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background:
+    radial-gradient(ellipse at 20% 30%, rgba(200,240,160,0.04) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 70%, rgba(224,53,53,0.03) 0%, transparent 50%);
+  pointer-events: none;
+}
+
+.wrap { max-width: 1080px; margin: 0 auto; }
+
+/* ── BADGE ── */
+.badge {
+  display: inline-flex; align-items: center; gap: 10px;
+  background: rgba(200,240,160,0.05);
+  border: 1px solid rgba(200,240,160,0.12);
+  border-radius: 100px;
+  padding: 6px 14px 6px 10px;
+  margin-bottom: 24px;
+  opacity: 0; animation: fadeIn .7s ease .1s forwards;
+}
+.badge .paw { font-size: 13px; }
+.badge-inner { display: flex; flex-direction: column; gap: 1px; }
+.badge-label { font-size: 7px; letter-spacing: .22em; color: #4A604A; text-transform: uppercase; }
+.badge-text  { font-size: 8.5px; letter-spacing: .1em; color: var(--green); text-transform: uppercase; }
+.badge-sep   { color: #252530; }
+.badge-date  { font-size: 8px; color: #3A3A48; letter-spacing: .1em; }
+
+/* ── HEADER ── */
+.header {
+  margin-bottom: 44px;
+  opacity: 0; transform: translateY(-12px);
+  animation: fadeDown .8s cubic-bezier(.4,0,.2,1) .2s forwards;
+}
+.eyebrow { font-size: 9px; letter-spacing: .22em; color: #333344; text-transform: uppercase; margin-bottom: 10px; }
+.header h1 { font-family: 'Playfair Display', serif; font-size: clamp(24px,4vw,42px); font-weight:400; color: var(--text); line-height:1.1; letter-spacing:-.02em; }
+.header h1 em { color: var(--green); font-style: italic; }
+.header-line { margin-top: 16px; width: 52px; height: 1.5px; background: linear-gradient(90deg,var(--green),transparent); }
+
+/* ── FLOW LEGEND ── */
+.legend {
+  display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 40px;
+  opacity: 0; animation: fadeIn .6s ease .6s forwards;
+}
+.legend-item { display: flex; align-items: center; gap: 7px; cursor: pointer; padding: 5px 10px; border-radius: 4px; border: 1px solid transparent; transition: all .2s; }
+.legend-item:hover, .legend-item.active { border-color: var(--c); background: rgba(255,255,255,.03); }
+.legend-dot { width: 8px; height: 8px; border-radius: 2px; background: var(--c); box-shadow: 0 0 6px var(--c); }
+.legend-label { font-size: 9px; letter-spacing: .12em; color: var(--text-dim); text-transform: uppercase; }
+.legend-item.active .legend-label { color: var(--text); }
+
+/* ── FLOWCHART ── */
+.flowchart {
+  position: relative;
+  opacity: 0; animation: fadeIn .6s ease .8s forwards;
+}
+
+/* Columns */
+.fc-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0;
+  position: relative;
+}
+
+/* Column header */
+.col-head {
+  padding: 10px 12px 18px;
+  border-bottom: 2px solid var(--c);
+  margin-bottom: 0;
+  position: relative;
+}
+.col-head::after {
+  content: '';
+  position: absolute;
+  bottom: -1px; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, var(--c), transparent);
+  opacity: .4;
+}
+.col-head .flow-id {
+  font-size: 8px; letter-spacing: .18em; color: var(--c); text-transform: uppercase; margin-bottom: 4px;
+}
+.col-head .flow-name {
+  font-family: 'Playfair Display', serif; font-size: 14px; color: var(--text); font-weight: 400; line-height: 1.2;
+}
+
+/* Column body */
+.col-body { padding: 0 10px; position: relative; }
+
+/* Node */
+.node {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 13px 14px;
+  margin: 14px 0;
+  cursor: pointer;
+  position: relative;
+  transition: border-color .2s, box-shadow .2s, transform .2s;
+  user-select: none;
+}
+.node:hover {
+  border-color: var(--c);
+  box-shadow: 0 0 20px color-mix(in srgb, var(--c) 20%, transparent);
+  transform: translateY(-2px);
+}
+.node.active {
+  border-color: var(--c);
+  box-shadow: 0 0 28px color-mix(in srgb, var(--c) 25%, transparent);
+  background: color-mix(in srgb, var(--c) 5%, var(--surface));
+}
+.node-type {
+  font-size: 7px; letter-spacing: .16em; color: var(--c); text-transform: uppercase; margin-bottom: 5px; opacity: .7;
+}
+.node-label {
+  font-family: 'Playfair Display', serif; font-size: 13px; color: var(--text); line-height: 1.25; margin-bottom: 5px;
+}
+.node-sub { font-size: 9px; color: var(--text-dim); line-height: 1.6; }
+
+/* Special node types */
+.node.decision {
+  border-style: dashed;
+  background: color-mix(in srgb, var(--c) 3%, var(--surface));
+}
+.node.action {
+  border-left: 3px solid var(--c);
+  border-radius: 0 6px 6px 0;
+}
+.node.terminal {
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--c) 8%, var(--surface));
+}
+
+/* Connector arrow inside column */
+.arrow-down {
+  display: flex; justify-content: center; align-items: center;
+  height: 18px; position: relative; margin: -4px 0;
+}
+.arrow-down::before {
+  content: '';
+  position: absolute; top: 0; left: 50%;
+  transform: translateX(-50%);
+  width: 1px; height: 12px;
+  background: linear-gradient(to bottom, var(--c), transparent);
+  opacity: .4;
+}
+.arrow-down::after {
+  content: '▾';
+  font-size: 10px; color: var(--c); opacity: .5;
+  position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+}
+
+/* Cross-flow connector */
+.bridge {
+  display: flex; align-items: center; gap: 6px;
+  margin: 8px 0 8px 14px;
+  font-size: 8px; color: var(--text-faint); letter-spacing: .1em; text-transform: uppercase;
+}
+.bridge::before {
+  content: '';
+  width: 20px; height: 1px;
+  background: var(--text-faint);
+}
+.bridge::after {
+  content: '↴';
+  font-size: 10px;
+}
+
+/* State indicator */
+.state-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 9px; border-radius: 100px;
+  font-size: 8px; letter-spacing: .12em; text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.state-pill.marketplace { background: rgba(62,181,241,.1); color: var(--blue); border: 1px solid rgba(62,181,241,.2); }
+.state-pill.truth       { background: rgba(224,53,53,.1);  color: var(--red);  border: 1px solid rgba(224,53,53,.2); }
+.state-pill.civic       { background: rgba(62,181,241,.1); color: var(--blue); border: 1px solid rgba(62,181,241,.2); }
+
+/* Detail panel */
+.detail-panel {
+  display: none; margin-top: 32px;
+  background: #0C0C14; border: 1px solid var(--border);
+  border-radius: 10px; padding: 24px 28px;
+  animation: panelIn .2s cubic-bezier(.4,0,.2,1) forwards;
+}
+.detail-panel.visible { display: block; }
+.dp-header { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+.dp-flow-id { font-size: 8px; letter-spacing: .18em; color: var(--c2); text-transform: uppercase; }
+.dp-title   { font-family: 'Playfair Display', serif; font-size: 18px; color: var(--text); font-weight:400; }
+.dp-divider { height: 1px; background: var(--border); margin-bottom: 16px; }
+.dp-grid    { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 24px; }
+.dp-col-title { font-size: 8px; letter-spacing: .14em; color: #333344; text-transform: uppercase; margin-bottom: 7px; }
+.dp-col-body  { font-family: 'Playfair Display', serif; font-size: 12px; color: #5A5A6A; line-height: 1.7; }
+
+/* Vertical state bar (far left) */
+.state-sidebar {
+  display: flex; flex-direction: column; gap: 0;
+  position: absolute; left: -28px; top: 0; bottom: 0;
+  width: 3px;
+}
+
+/* Footer */
+.footer {
+  margin-top: 48px; padding-top: 20px;
+  border-top: 1px solid var(--border);
+  display: flex; justify-content: space-between; align-items: center;
+  opacity: 0; animation: fadeIn .6s ease 1.4s forwards;
+}
+.footer-left { font-size: 9px; color: #252530; letter-spacing: .1em; font-style: italic; }
+.footer-right { font-size: 9px; color: #252530; letter-spacing: .08em; }
+
+@keyframes fadeDown { to { opacity:1; transform:translateY(0); } }
+@keyframes fadeIn   { to { opacity:1; } }
+@keyframes panelIn  { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:translateY(0); } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- Badge -->
+  <div class="badge">
+    <span class="paw">🐾</span>
+    <div class="badge-inner">
+      <span class="badge-label">Campanha</span>
+      <span class="badge-text">Combate Tráfico Digital de Animais Exóticos</span>
+    </div>
+    <span class="badge-sep"> · </span>
+    <span class="badge-date">Dia Internacional da Vida Selvagem · 3 Mar</span>
+  </div>
+
+  <!-- Header -->
+  <div class="header">
+    <p class="eyebrow">Figura 6 · Fluxograma Interactivo do Website</p>
+    <h1>Quatro Fluxos <em>Principais</em></h1>
+    <div class="header-line"></div>
+  </div>
+
+  <!-- Legend / Filter -->
+  <div class="legend" id="legend">
+    <div class="legend-item active" data-flow="A" style="--c:#7ED957" onclick="filterFlow('A',this)">
+      <div class="legend-dot" style="--c:#7ED957"></div>
+      <span class="legend-label">Fluxo A · Acesso e Exploração</span>
+    </div>
+    <div class="legend-item active" data-flow="B" style="--c:#E03535" onclick="filterFlow('B',this)">
+      <div class="legend-dot" style="--c:#E03535"></div>
+      <span class="legend-label">Fluxo B · Ruptura Ética</span>
+    </div>
+    <div class="legend-item active" data-flow="C" style="--c:#F0A830" onclick="filterFlow('C',this)">
+      <div class="legend-dot" style="--c:#F0A830"></div>
+      <span class="legend-label">Fluxo C · Contextualização</span>
+    </div>
+    <div class="legend-item active" data-flow="D" style="--c:#3EB5F1" onclick="filterFlow('D',this)">
+      <div class="legend-dot" style="--c:#3EB5F1"></div>
+      <span class="legend-label">Fluxo D · Acção Cívica</span>
+    </div>
+  </div>
+
+  <!-- Flowchart -->
+  <div class="flowchart">
+    <div class="fc-grid">
+
+      <!-- ── FLUXO A ── -->
+      <div class="fc-col" data-flow="A" style="--c:#7ED957">
+        <div class="col-head">
+          <div class="flow-id">Fluxo A</div>
+          <div class="flow-name">Acesso &amp; Exploração</div>
+        </div>
+        <div class="col-body">
+
+          <div class="node terminal" style="--c:#7ED957" data-node="A1"
+               onclick="showDetail('A','Entrada no Website','Estado inicial de marketplace','O utilizador chega através de feed, story, cartaz, outdoor ou vídeo. A aparência do website imita padrões visuais de um marketplace convencional, com linguagem comercial rigorosa para baixar o nível de suspeição.','Gatilhos de entrada','Feed pago ou orgânico, story swipe-up, QR code em outdoor, link em bio ou publicidade display.','Estado da interface','Marketplace activo: botões de compra visíveis, preços listados, categorias de anúncios, linguagem de e-commerce credível.')">
+            <div class="node-type">Início</div>
+            <div class="state-pill marketplace">Estado · Marketplace</div>
+            <div class="node-label">Entrada no Website</div>
+            <div class="node-sub">Acesso via canal de distribuição. Interface em estado de marketplace.</div>
+          </div>
+
+          <div class="arrow-down" style="--c:#7ED957"></div>
+
+          <div class="node" style="--c:#7ED957" data-node="A2"
+               onclick="showDetail('A','Scroll pelo Feed','Exploração do catálogo de anúncios','O utilizador explora o feed de anúncios. Os cards imitam listings reais com imagens de animais exóticos, descrições plausíveis e preços listados. A dissonância subtil — espécie rara, preço baixo — activa a curiosidade.','Elementos visíveis','Cards de anúncios com imagens, preço, espécie, localização e botão de contacto. Layout de grid tipo marketplace.','Mecanismo de atenção','Preço anormalmente baixo, espécie protegida listada como disponível, linguagem de urgência ou exclusividade.')">
+            <div class="node-type">Interacção</div>
+            <div class="node-label">Scroll pelo Feed</div>
+            <div class="node-sub">Exploração do catálogo de anúncios. Aparência credível de marketplace.</div>
+          </div>
+
+          <div class="arrow-down" style="--c:#7ED957"></div>
+
+          <div class="node action" style="--c:#7ED957" data-node="A3"
+               onclick="showDetail('A','Clique no Card','Activação do anúncio individual','O utilizador clica num card de anúncio específico. Abre a página de detalhe do anúncio — ainda em estado de marketplace. A transição para ruptura ética ocorre apenas no passo seguinte, com o clique em Comprar.','Conteúdo do card','Galeria de imagens, descrição detalhada do animal, preço, condições de entrega, botão Comprar em destaque.','Estado da interface','Marketplace activo. Todos os elementos de compra são funcionais e visíveis. Nenhum sinal de alerta ainda visível.')">
+            <div class="node-type">Acção</div>
+            <div class="node-label">Clique no Card</div>
+            <div class="node-sub">Abertura da página de detalhe do anúncio.</div>
+          </div>
+
+          <div class="bridge">Continua em Fluxo B</div>
+        </div>
+      </div>
+
+      <!-- ── FLUXO B ── -->
+      <div class="fc-col" data-flow="B" style="--c:#E03535">
+        <div class="col-head">
+          <div class="flow-id">Fluxo B</div>
+          <div class="flow-name">Ruptura Ética</div>
+        </div>
+        <div class="col-body">
+
+          <div class="node" style="--c:#E03535" data-node="B1"
+               onclick="showDetail('B','Clique em Comprar','Gatilho da ruptura ética','O utilizador clica no botão de compra. Este é o momento de ruptura: em vez de avançar para checkout, o website desencadeia uma transição visual e narrativa que revela a verdadeira natureza da campanha.','Comportamento técnico','O botão Comprar activa um estado global na interface. A transição é animada: fade out dos elementos de marketplace, fade in do estado de verdade.','Impacto psicológico','O choque controlado potencia a retenção da mensagem. A surpresa no momento de intenção de compra é o pico de engagement da campanha.')">
+            <div class="node-type">Gatilho</div>
+            <div class="node-label">Clique em "Comprar"</div>
+            <div class="node-sub">Momento de ruptura. Botão activa transição de estado.</div>
+          </div>
+
+          <div class="arrow-down" style="--c:#E03535"></div>
+
+          <div class="node decision" style="--c:#E03535" data-node="B2"
+               onclick="showDetail('B','Transição de Estado','Mudança súbita da interface','A interface transita do estado de marketplace para o estado de verdade. A mudança é intencional, abrupta e inequívoca: o bloco de descrição comercial é substituído por informação factual, os botões de compra são bloqueados ou removidos.','Elementos que desaparecem','Preço, botão Comprar, formulário de contacto, condições de entrega, linguagem comercial.','Elementos que surgem','Mensagem inequívoca, dado factual de impacto, estado de verdade activado, acesso a secção educativa.')">
+            <div class="node-type">Transição</div>
+            <div class="state-pill truth">Estado · Verdade</div>
+            <div class="node-label">Alteração Súbita de Estado</div>
+            <div class="node-sub">Interface muda do estado marketplace para estado de verdade.</div>
+          </div>
+
+          <div class="arrow-down" style="--c:#E03535"></div>
+
+          <div class="node action" style="--c:#E03535" data-node="B3"
+               onclick="showDetail('B','Mensagem Inequívoca','Comunicação directa da ruptura','A mensagem central da campanha é exibida de forma clara e directa. A tagline seleccionada — Not for Sale, Listing Removed, Species Are Not for Sale — ocupa o espaço anteriormente preenchido pelo bloco comercial.','Estrutura da mensagem','Tagline em destaque, seguida de dado factual verificável e chamada à acção para contextualização ou denúncia.','Princípio editorial','Zero ambiguidade. A mensagem não pode ser interpretada como publicidade. A linguagem é directa, factual e civicamente orientada.')">
+            <div class="node-type">Comunicação</div>
+            <div class="node-label">Mensagem Inequívoca</div>
+            <div class="node-sub">Tagline em destaque. Bloco comercial substituído por informação factual.</div>
+          </div>
+
+          <div class="bridge">Continua em Fluxos C e D</div>
+        </div>
+      </div>
+
+      <!-- ── FLUXO C ── -->
+      <div class="fc-col" data-flow="C" style="--c:#F0A830">
+        <div class="col-head">
+          <div class="flow-id">Fluxo C</div>
+          <div class="flow-name">Contextualização</div>
+        </div>
+        <div class="col-body">
+
+          <div class="node" style="--c:#F0A830" data-node="C1"
+               onclick="showDetail('C','Dado Factual de Impacto','Apresentação de informação verificável','O primeiro elemento pós-ruptura é um dado factual de alto impacto sobre o tráfico digital de animais exóticos. Escala global, espécies em risco, penalizações legais, rotas de tráfico identificadas.','Tipos de dados','Número de espécies ameaçadas pelo tráfico digital, volume de anúncios ilegais detectados, países de origem e destino mais frequentes, molduras penais.','Fonte e credibilidade','Todos os dados são verificáveis e atribuídos a fontes institucionais: TRAFFIC, UNODC, CITES, WWF.')">
+            <div class="node-type">Informação</div>
+            <div class="node-label">Dado Factual de Impacto</div>
+            <div class="node-sub">Estatística verificável sobre tráfico digital de animais exóticos.</div>
+          </div>
+
+          <div class="arrow-down" style="--c:#F0A830"></div>
+
+          <div class="node" style="--c:#F0A830" data-node="C2"
+               onclick="showDetail('C','Secção Educativa','Contextualização alargada na mesma página','O utilizador é encaminhado para a secção educativa do website, sem sair da página. A secção expande-se inline ou por scroll, retendo o utilizador no mesmo contexto.','Conteúdo disponível','Sinais de alerta de anúncios fraudulentos, enquadramento legal, como denunciar, impacto no ecossistema, espécies mais traficadas.','Princípio de retenção','O utilizador permanece na mesma URL. A navegação é fluída e não interrompe o fluxo emocional gerado pela ruptura ética.')">
+            <div class="node-type">Conteúdo</div>
+            <div class="node-label">Secção Educativa</div>
+            <div class="node-sub">Contextualização alargada. Utilizador retido na mesma página.</div>
+          </div>
+
+          <div class="arrow-down" style="--c:#F0A830"></div>
+
+          <div class="node action" style="--c:#F0A830" data-node="C3"
+               onclick="showDetail('C','Sinais de Alerta','Reconhecimento de anúncios fraudulentos','Lista clara de sinais que identificam anúncios fraudulentos de animais exóticos. Educação prática que capacita o utilizador a reconhecer e denunciar casos futuros.','Exemplos de sinais','Preço abaixo do mercado, entrega em mão ou por correio privado, ausência de documentação CITES, contacto apenas por WhatsApp, localização vaga.','Valor pedagógico','O utilizador sai do website com capacidade de identificar anúncios ilegais. A campanha gera impacto duradouro para além do momento de exposição.')">
+            <div class="node-type">Educação</div>
+            <div class="node-label">Sinais de Alerta</div>
+            <div class="node-sub">Lista de indicadores de anúncios fraudulentos. Capacitação do utilizador.</div>
+          </div>
+
+          <div class="bridge">Encaminha para Fluxo D</div>
+        </div>
+      </div>
+
+      <!-- ── FLUXO D ── -->
+      <div class="fc-col" data-flow="D" style="--c:#3EB5F1">
+        <div class="col-head">
+          <div class="flow-id">Fluxo D</div>
+          <div class="flow-name">Acção Cívica</div>
+        </div>
+        <div class="col-body">
+
+          <div class="node" style="--c:#3EB5F1" data-node="D1"
+               onclick="showDetail('D','Botão Denunciar','Chamada à acção principal pós-ruptura','O botão Denunciar é o elemento de maior destaque na fase pós-ruptura. Ocupa uma posição proeminente, com contraste máximo em relação ao fundo. É a acção cívica directa que a campanha pretende induzir.','Posicionamento','Acima do scroll no estado de verdade. Visível sem necessidade de scroll adicional. Cores de alto contraste e tipografia de grande dimensão.','Comportamento','Clique abre um modal ou página dedicada com passos numerados e destinos institucionais pré-configurados.')">
+            <div class="node-type">CTA Principal</div>
+            <div class="state-pill civic">Acção Cívica</div>
+            <div class="node-label">Botão "Denunciar" em Destaque</div>
+            <div class="node-sub">Elemento de maior destaque no estado de verdade. Alto contraste.</div>
+          </div>
+
+          <div class="arrow-down" style="--c:#3EB5F1"></div>
+
+          <div class="node decision" style="--c:#3EB5F1" data-node="D2"
+               onclick="showDetail('D','Passos de Denúncia','Fluxo guiado de denúncia','O utilizador é guiado por passos claros e numerados para completar a denúncia. O processo é simplificado ao máximo para minimizar o abandono por complexidade percepcionada.','Estrutura dos passos','1. Seleccionar plataforma onde viu o anúncio. 2. Copiar link ou descrever o anúncio. 3. Submeter via formulário pré-preenchido ou link directo para autoridade.','Princípio de design','Zero fricção. Cada passo tem uma única decisão. O utilizador nunca tem de abandonar o website para completar a denúncia.')">
+            <div class="node-type">Processo</div>
+            <div class="node-label">Passos Claros de Denúncia</div>
+            <div class="node-sub">Fluxo guiado e simplificado. Uma decisão por passo.</div>
+          </div>
+
+          <div class="arrow-down" style="--c:#3EB5F1"></div>
+
+          <div class="node action" style="--c:#3EB5F1" data-node="D3"
+               onclick="showDetail('D','Destinos Institucionais','Encaminhamento para autoridades competentes','O utilizador é encaminhado para os destinos institucionais correctos de acordo com a plataforma onde detectou o anúncio e o país de residência.','Destinos disponíveis','GNR/PSP (Portugal), EUROPOL, INTERPOL Wildlife Crime, plataformas de reporte das redes sociais, CITES national authority.','Amplificação','Após a denúncia, o utilizador é convidado a partilhar o website com parâmetros UTM, tornando-se vector de distribuição orgânica da campanha.')">
+            <div class="node-type">Destino</div>
+            <div class="node-label">Destinos Institucionais</div>
+            <div class="node-sub">GNR/PSP, EUROPOL, INTERPOL, autoridades CITES. Links directos.</div>
+          </div>
+
+          <div class="arrow-down" style="--c:#3EB5F1"></div>
+
+          <div class="node terminal" style="--c:#3EB5F1" data-node="D4"
+               onclick="showDetail('D','Partilha e Amplificação','Ciclo de amplificação orgânica','Após completar a denúncia, o utilizador é convidado a partilhar o website. Cada partilha reinicia o ciclo desde o Fluxo A, com novos utilizadores a viver a mesma experiência de ruptura ética.','Parâmetros de rastreamento','Links de partilha incluem UTM parameters que identificam a origem (referral) e permitem medir o reach orgânico gerado por utilizadores.','Valor da amplificação','Um utilizador que denuncia e partilha torna-se embaixador involuntário da campanha. O efeito de rede multiplica o impacto sem custo adicional de media.')">
+            <div class="node-type">Fim / Loop</div>
+            <div class="node-label">Partilha &amp; Amplificação</div>
+            <div class="node-sub">Utilizador torna-se vector de distribuição. Ciclo reinicia via Fluxo A.</div>
+          </div>
+
+        </div>
+      </div>
+
+    </div><!-- /fc-grid -->
+
+    <!-- Detail panel -->
+    <div class="detail-panel" id="detailPanel">
+      <div class="dp-header">
+        <span class="dp-flow-id" id="dpFlowId"></span>
+        <span class="dp-title" id="dpTitle"></span>
+      </div>
+      <div class="dp-divider"></div>
+      <div class="dp-grid">
+        <div>
+          <div class="dp-col-title">Descrição</div>
+          <div class="dp-col-body" id="dpDesc"></div>
+        </div>
+        <div>
+          <div class="dp-col-title" id="dpCol1Title"></div>
+          <div class="dp-col-body" id="dpCol1Body"></div>
+        </div>
+        <div>
+          <div class="dp-col-title" id="dpCol2Title"></div>
+          <div class="dp-col-body" id="dpCol2Body"></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /flowchart -->
+
+  <!-- Footer -->
+  <div class="footer">
+    <span class="footer-left">Figura 6. Fluxograma interactivo do website, 4 fluxos principais. Fonte: Autores.</span>
+    <span class="footer-right">↑ Clique em qualquer nó para expandir os detalhes</span>
+  </div>
+
+</div><!-- /wrap -->
+
+<script>
+const flowColors = { A:'#7ED957', B:'#E03535', C:'#F0A830', D:'#3EB5F1' };
+let activeNode = null;
+let activeFlows = new Set(['A','B','C','D']);
+
+function showDetail(flow, title, subtitle, desc, col1t, col1b, col2t, col2b) {
+  const panel = document.getElementById('detailPanel');
+  const color = flowColors[flow];
+
+  // Update content
+  const flowId = document.getElementById('dpFlowId');
+  flowId.textContent = 'Fluxo ' + flow;
+  flowId.style.color = color;
+  document.getElementById('dpTitle').textContent = title + ' · ' + subtitle;
+  document.getElementById('dpDesc').textContent = desc;
+  document.getElementById('dpCol1Title').textContent = col1t;
+  document.getElementById('dpCol1Body').textContent = col1b;
+  document.getElementById('dpCol2Title').textContent = col2t;
+  document.getElementById('dpCol2Body').textContent = col2b;
+
+  panel.style.setProperty('--c2', color);
+  panel.style.borderColor = color + '22';
+  panel.classList.add('visible');
+  panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function filterFlow(flow, el) {
+  // Toggle
+  if (activeFlows.has(flow) && activeFlows.size > 1) {
+    activeFlows.delete(flow);
+    el.classList.remove('active');
+  } else if (!activeFlows.has(flow)) {
+    activeFlows.add(flow);
+    el.classList.add('active');
+  } else {
+    // Only one left: show all
+    activeFlows = new Set(['A','B','C','D']);
+    document.querySelectorAll('.legend-item').forEach(i => i.classList.add('active'));
+    return;
+  }
+
+  document.querySelectorAll('.fc-col').forEach(col => {
+    const f = col.dataset.flow;
+    col.style.opacity = activeFlows.has(f) ? '1' : '0.15';
+    col.style.pointerEvents = activeFlows.has(f) ? '' : 'none';
+  });
+}
+
+// Node click highlight
+document.querySelectorAll('.node').forEach(node => {
+  node.addEventListener('click', function() {
+    if (activeNode && activeNode !== this) {
+      activeNode.classList.remove('active');
+    }
+    this.classList.toggle('active');
+    activeNode = this.classList.contains('active') ? this : null;
+  });
+});
+</script>
+</body>
+</html>
